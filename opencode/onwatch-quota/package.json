@@ -1,6 +1,6 @@
 {
   "name": "@nreymundo/opencode-onwatch-quota",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "OpenCode TUI plugin that displays OnWatch quota usage in the sidebar and footer.",
   "type": "module",
   "license": "MIT",
