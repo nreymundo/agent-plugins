@@ -103,6 +103,7 @@ Releases are fully automated via release-please and GitHub Actions.
 4. A maintainer reviews and merges the release PR.
 5. The merge triggers CI, which calls `release.yml` again. This time release-please creates the GitHub release and tag (`opencode-onwatch-quota-vX.Y.Z`) and outputs the release SHA.
 6. The `publish` job (permissions: `packages: write`, `contents: write`) checks out the released commit by SHA, verifies the tag, package version, and manifest all match, packs the tarball, attaches the tarball and its SHA256SUMS to the release, and finally publishes that exact `.tgz` to GitHub Packages (npm registry at `https://npm.pkg.github.com`). Registry publication is the final step so a failed asset upload can be retried by re-running the job without republishing the same version.
+7. The `update-latest-branch` job (permissions: `contents: write` only) fast-forwards the public `latest` branch to the release SHA via the GitHub API (`PATCH /git/refs/heads/latest` with `force=false`). It runs only after a successful, non-prerelease publish, so it can be retried independently without republishing. The `latest` branch is seeded once by a maintainer to the already-published v1.0.1 commit; subsequent releases update it automatically. Users install from `github:nreymundo/agent-plugins#latest::path:opencode/onwatch-quota` to always get the latest stable release without registry credentials.
 
 The existing tag `opencode-onwatch-quota-v1.0.0` is preserved as the bootstrap version. The manifest at `.release-please-manifest.json` tracks the current version.
 
@@ -114,8 +115,10 @@ All GitHub Actions are pinned to full-length commit SHAs. Workflow linting uses 
 
 ### From Git (no registry auth needed)
 
+The `latest` branch always points to the most recent stable release and is updated automatically by the release workflow. Install from it to get auto-updates without registry credentials:
+
 ```sh
-opencode plugin add "github:nreymundo/agent-plugins#master::path:opencode/onwatch-quota"
+opencode plugin add "github:nreymundo/agent-plugins#latest::path:opencode/onwatch-quota"
 ```
 
 Or add to your opencode config:
@@ -124,7 +127,7 @@ Or add to your opencode config:
 {
   "plugins": [
     {
-      "package": "github:nreymundo/agent-plugins#master::path:opencode/onwatch-quota",
+      "package": "github:nreymundo/agent-plugins#latest::path:opencode/onwatch-quota",
       "options": { "url": "https://example.org/quota" }
     }
   ]
