@@ -1,0 +1,38 @@
+{
+  "name": "opencode-onwatch-quota",
+  "version": "1.0.0",
+  "description": "OpenCode TUI plugin that displays OnWatch quota usage in the sidebar and footer.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./server": "./server.js",
+    "./tui": "./tui.tsx"
+  },
+  "files": [
+    "server.js",
+    "tui.tsx"
+  ],
+  "peerDependencies": {
+    "@opencode/plugin": ">=2.6.7",
+    "@opentui/core": ">=0.9.0",
+    "@opentui/solid": ">=0.9.0",
+    "solid-js": ">=1.9.0"
+  },
+  "peerDependenciesMeta": {
+    "@opentui/core": {
+      "optional": true
+    },
+    "@opentui/solid": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "tui",
+    "quota"
+  ]
+}
