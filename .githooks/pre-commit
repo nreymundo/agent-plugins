@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+if [ "$(git config --get commit.gpgsign || echo false)" != "true" ]; then
+  echo "ERROR: commit signing is not enabled." >&2
+  echo "Run: git config commit.gpgsign true" >&2
+  exit 1
+fi
+
+BIOME="$ROOT/node_modules/.bin/biome"
+if [ ! -x "$BIOME" ]; then
+  echo "ERROR: biome not found. Run: npm ci" >&2
+  exit 1
+fi
+
+if git diff --cached --quiet --diff-filter=ACMR --; then
+  exit 0
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+git checkout-index --all --prefix="$tmp/"
+
+if ! (cd "$tmp" && "$BIOME" check --vcs-enabled=false .); then
+  echo "ERROR: staged content fails biome check. Run: npm run lint:fix and re-stage." >&2
+  exit 1
+fi
+
+node scripts/check-no-comments.mjs --staged

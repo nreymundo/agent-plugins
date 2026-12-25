@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+COMMITLINT="$ROOT/node_modules/.bin/commitlint"
+if [ ! -x "$COMMITLINT" ]; then
+  echo "ERROR: commitlint not found. Run: npm ci" >&2
+  exit 1
+fi
+
+"$COMMITLINT" --edit "$1"

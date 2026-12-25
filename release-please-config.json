@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "plugins": ["node-workspace"],
+  "packages": {
+    "opencode/onwatch-quota": {
+      "component": "opencode-onwatch-quota",
+      "package-name": "@nreymundo/opencode-onwatch-quota"
+    }
+  },
+  "include-component-in-tag": true,
+  "include-v-in-tag": true
+}
