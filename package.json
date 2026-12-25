@@ -6,17 +6,19 @@
     "node": ">=26.4.0"
   },
   "workspaces": [
-    "opencode/*"
+    "opencode/*",
+    "pi/*"
   ],
   "scripts": {
-    "ci": "npm run typecheck && npm run lint && npm run check:comments && npm run test && npm run build",
+    "ci": "npm run typecheck && npm run lint && npm run check:comments && npm run test && npm run build && npm run build:pi",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
     "check:comments": "node scripts/check-no-comments.mjs",
-    "test": "node --test opencode/onwatch-quota/quota.test.ts",
-    "build": "mkdir -p .pack && npm pack --workspace @nreymundo/opencode-onwatch-quota --pack-destination .pack"
+    "test": "node --test opencode/onwatch-quota/quota.test.ts pi/onwatch-quota/quota.test.ts",
+    "build": "mkdir -p .pack && npm pack --workspace @nreymundo/opencode-onwatch-quota --pack-destination .pack",
+    "build:pi": "mkdir -p .pack && npm pack --workspace @nreymundo/pi-onwatch-quota --pack-destination .pack"
   },
   "devDependencies": {
     "@babel/parser": "^7.29.0",

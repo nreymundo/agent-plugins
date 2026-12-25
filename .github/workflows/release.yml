@@ -10,10 +10,14 @@ jobs:
       contents: write
       pull-requests: write
     outputs:
-      release_created: ${{ steps.release.outputs['opencode/onwatch-quota--release_created'] }}
-      tag_name: ${{ steps.release.outputs['opencode/onwatch-quota--tag_name'] }}
-      version: ${{ steps.release.outputs['opencode/onwatch-quota--version'] }}
-      sha: ${{ steps.release.outputs['opencode/onwatch-quota--sha'] }}
+      opencode_release_created: ${{ steps.release.outputs['opencode/onwatch-quota--release_created'] }}
+      opencode_tag_name: ${{ steps.release.outputs['opencode/onwatch-quota--tag_name'] }}
+      opencode_version: ${{ steps.release.outputs['opencode/onwatch-quota--version'] }}
+      opencode_sha: ${{ steps.release.outputs['opencode/onwatch-quota--sha'] }}
+      pi_release_created: ${{ steps.release.outputs['pi/onwatch-quota--release_created'] }}
+      pi_tag_name: ${{ steps.release.outputs['pi/onwatch-quota--tag_name'] }}
+      pi_version: ${{ steps.release.outputs['pi/onwatch-quota--version'] }}
+      pi_sha: ${{ steps.release.outputs['pi/onwatch-quota--sha'] }}
     steps:
       - name: Run release-please
         id: release
@@ -22,17 +26,17 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  publish:
+  publish-opencode:
     runs-on: ubuntu-latest
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    if: ${{ needs.release-please.outputs.opencode_release_created == 'true' }}
     permissions:
       id-token: write
       contents: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: ${{ needs.release-please.outputs.sha }}
+          ref: ${{ needs.release-please.outputs.opencode_sha }}
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -40,9 +44,9 @@ jobs:
 
       - name: Verify tag and SHA
         env:
-          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
-          EXPECTED_SHA: ${{ needs.release-please.outputs.sha }}
-          EXPECTED_VERSION: ${{ needs.release-please.outputs.version }}
+          TAG_NAME: ${{ needs.release-please.outputs.opencode_tag_name }}
+          EXPECTED_SHA: ${{ needs.release-please.outputs.opencode_sha }}
+          EXPECTED_VERSION: ${{ needs.release-please.outputs.opencode_version }}
         run: |
           set -euo pipefail
           git fetch --tags
@@ -64,22 +68,96 @@ jobs:
           echo "Verified tag $TAG_NAME at $tag_sha, version $actual"
 
       - name: Pack tarball
-        run: npm run build
+        run: |
+          set -euo pipefail
+          mkdir -p .pack
+          npm pack --workspace @nreymundo/opencode-onwatch-quota --pack-destination .pack
 
       - name: Attach tarball and checksum to release
         env:
-          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+          TAG_NAME: ${{ needs.release-please.outputs.opencode_tag_name }}
+          EXPECTED_VERSION: ${{ needs.release-please.outputs.opencode_version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tarball=$(find .pack -name '*.tgz' -print -quit)
+          tarball=".pack/nreymundo-opencode-onwatch-quota-${EXPECTED_VERSION}.tgz"
           sha256=$(sha256sum "$tarball" | cut -d' ' -f1)
           echo "${sha256}  $(basename "$tarball")" > .pack/SHA256SUMS
           gh release upload "$TAG_NAME" "$tarball" ".pack/SHA256SUMS" --clobber
           echo "Attached $(basename "$tarball") and SHA256SUMS to $TAG_NAME"
 
       - name: Publish to public npm
+        env:
+          EXPECTED_VERSION: ${{ needs.release-please.outputs.opencode_version }}
         run: |
           set -euo pipefail
-          tarball=$(find .pack -name '*.tgz' -print -quit)
+          tarball=".pack/nreymundo-opencode-onwatch-quota-${EXPECTED_VERSION}.tgz"
+          npm publish "$tarball" --access public --provenance --ignore-scripts
+
+  publish-pi:
+    runs-on: ubuntu-latest
+    needs: release-please
+    if: ${{ needs.release-please.outputs.pi_release_created == 'true' }}
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ needs.release-please.outputs.pi_sha }}
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 26
+
+      - name: Verify tag and SHA
+        env:
+          TAG_NAME: ${{ needs.release-please.outputs.pi_tag_name }}
+          EXPECTED_SHA: ${{ needs.release-please.outputs.pi_sha }}
+          EXPECTED_VERSION: ${{ needs.release-please.outputs.pi_version }}
+        run: |
+          set -euo pipefail
+          git fetch --tags
+          tag_sha=$(git rev-list -n 1 "$TAG_NAME")
+          if [ "$tag_sha" != "$EXPECTED_SHA" ]; then
+            echo "ERROR: tag $TAG_NAME points to $tag_sha but expected $EXPECTED_SHA" >&2
+            exit 1
+          fi
+          actual=$(node -p "require('./pi/onwatch-quota/package.json').version")
+          if [ "$actual" != "$EXPECTED_VERSION" ]; then
+            echo "ERROR: package version $actual does not match release version $EXPECTED_VERSION" >&2
+            exit 1
+          fi
+          manifest=$(node -p "require('./.release-please-manifest.json')['pi/onwatch-quota']")
+          if [ "$manifest" != "$EXPECTED_VERSION" ]; then
+            echo "ERROR: manifest version $manifest does not match release version $EXPECTED_VERSION" >&2
+            exit 1
+          fi
+          echo "Verified tag $TAG_NAME at $tag_sha, version $actual"
+
+      - name: Pack tarball
+        run: |
+          set -euo pipefail
+          mkdir -p .pack
+          npm pack --workspace @nreymundo/pi-onwatch-quota --pack-destination .pack
+
+      - name: Attach tarball and checksum to release
+        env:
+          TAG_NAME: ${{ needs.release-please.outputs.pi_tag_name }}
+          EXPECTED_VERSION: ${{ needs.release-please.outputs.pi_version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tarball=".pack/nreymundo-pi-onwatch-quota-${EXPECTED_VERSION}.tgz"
+          sha256=$(sha256sum "$tarball" | cut -d' ' -f1)
+          echo "${sha256}  $(basename "$tarball")" > .pack/SHA256SUMS
+          gh release upload "$TAG_NAME" "$tarball" ".pack/SHA256SUMS" --clobber
+          echo "Attached $(basename "$tarball") and SHA256SUMS to $TAG_NAME"
+
+      - name: Publish to public npm
+        env:
+          EXPECTED_VERSION: ${{ needs.release-please.outputs.pi_version }}
+        run: |
+          set -euo pipefail
+          tarball=".pack/nreymundo-pi-onwatch-quota-${EXPECTED_VERSION}.tgz"
           npm publish "$tarball" --access public --provenance --ignore-scripts

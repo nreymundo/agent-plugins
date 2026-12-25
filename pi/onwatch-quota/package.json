@@ -1,0 +1,40 @@
+{
+  "name": "@nreymundo/pi-onwatch-quota",
+  "version": "1.0.0",
+  "description": "Pi coding agent extension that displays OnWatch quota usage in the footer status bar and a /usage details overlay.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nreymundo/agent-plugins.git",
+    "directory": "pi/onwatch-quota"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "files": [
+    "index.ts",
+    "quota.ts",
+    "view.ts"
+  ],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=1.11.0",
+    "@earendil-works/pi-tui": ">=1.11.0"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.11.0",
+    "@earendil-works/pi-tui": "1.11.0",
+    "@types/node": "^24.0.0"
+  },
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "quota"
+  ]
+}

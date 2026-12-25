@@ -14,5 +14,9 @@
     "jsx": "preserve",
     "jsxImportSource": "@opentui/solid"
   },
-  "include": ["opencode/onwatch-quota/**/*.ts", "opencode/onwatch-quota/**/*.tsx"]
+  "include": [
+    "opencode/onwatch-quota/**/*.ts",
+    "opencode/onwatch-quota/**/*.tsx",
+    "pi/onwatch-quota/**/*.ts"
+  ]
 }
