@@ -27,7 +27,7 @@ jobs:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created == 'true' }}
     permissions:
-      packages: write
+      id-token: write
       contents: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -37,7 +37,6 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 26
-          registry-url: https://npm.pkg.github.com
 
       - name: Verify tag and SHA
         env:
@@ -79,31 +78,8 @@ jobs:
           gh release upload "$TAG_NAME" "$tarball" ".pack/SHA256SUMS" --clobber
           echo "Attached $(basename "$tarball") and SHA256SUMS to $TAG_NAME"
 
-      - name: Publish to GitHub Packages
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish to public npm
         run: |
           set -euo pipefail
           tarball=$(find .pack -name '*.tgz' -print -quit)
-          npm publish "$tarball" --registry=https://npm.pkg.github.com --ignore-scripts
-
-  update-latest-branch:
-    runs-on: ubuntu-latest
-    needs: [release-please, publish]
-    if: ${{ needs.release-please.outputs.release_created == 'true' }}
-    permissions:
-      contents: write
-    steps:
-      - name: Update latest branch to release SHA
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_SHA: ${{ needs.release-please.outputs.sha }}
-          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
-        run: |
-          set -euo pipefail
-          skip=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG_NAME" --jq '.draft or .prerelease')
-          if [ "$skip" = "true" ]; then
-            echo "Skipping: release $TAG_NAME is a draft or prerelease"
-            exit 0
-          fi
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/latest" -f sha="$RELEASE_SHA" -F force=false
+          npm publish "$tarball" --access public --provenance --ignore-scripts

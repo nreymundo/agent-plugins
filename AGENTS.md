@@ -22,7 +22,7 @@ git config commit.gpgsign true
 - `scripts/check-no-comments.mjs` — enforces the no-code-comments rule
 - `.githooks/` — versioned Git hooks (pre-commit, commit-msg, pre-push)
 - `.github/workflows/ci.yml` — CI on push to master and pull requests; calls the release workflow on master pushes
-- `.github/workflows/release.yml` — reusable release-please + GitHub Packages publishing workflow
+- `.github/workflows/release.yml` — reusable release-please + public npm publishing workflow
 
 ## Code style
 
@@ -102,10 +102,9 @@ Releases are fully automated via release-please and GitHub Actions.
 3. The `release-please` job (permissions: `contents: write`, `pull-requests: write`) opens or updates a release PR bumping the version in `opencode/onwatch-quota/package.json` and the root `package-lock.json`, and updating the changelog.
 4. A maintainer reviews and merges the release PR.
 5. The merge triggers CI, which calls `release.yml` again. This time release-please creates the GitHub release and tag (`opencode-onwatch-quota-vX.Y.Z`) and outputs the release SHA.
-6. The `publish` job (permissions: `packages: write`, `contents: write`) checks out the released commit by SHA, verifies the tag, package version, and manifest all match, packs the tarball, attaches the tarball and its SHA256SUMS to the release, and finally publishes that exact `.tgz` to GitHub Packages (npm registry at `https://npm.pkg.github.com`). Registry publication is the final step so a failed asset upload can be retried by re-running the job without republishing the same version.
-7. The `update-latest-branch` job (permissions: `contents: write` only) fast-forwards the public `latest` branch to the release SHA via the GitHub API (`PATCH /git/refs/heads/latest` with `force=false`). It runs only after a successful, non-prerelease publish, so it can be retried independently without republishing. The `latest` branch is seeded once by a maintainer to the already-published v1.0.1 commit; subsequent releases update it automatically. Users install from `github:nreymundo/agent-plugins#latest::path:opencode/onwatch-quota` to always get the latest stable release without registry credentials.
+6. The `publish` job (permissions: `id-token: write`, `contents: write`) checks out the released commit by SHA, verifies the tag, package version, and manifest all match, packs the tarball, attaches the tarball and its SHA256SUMS to the release, and finally publishes that exact `.tgz` to the public npm registry with provenance using `npm publish --access public --provenance --ignore-scripts`. The npm OIDC trusted publisher must be configured for `nreymundo/agent-plugins` with caller workflow `ci.yml`; the reusable workflow is `.github/workflows/release.yml`, and both the caller and publish job grant `id-token: write`. Registry publication is the final step so a failed asset upload can be retried by re-running the job without republishing the same version.
 
-The existing tag `opencode-onwatch-quota-v1.0.0` is preserved as the bootstrap version. The manifest at `.release-please-manifest.json` tracks the current version.
+The manifest at `.release-please-manifest.json` tracks the current version.
 
 Release PRs are created by `GITHUB_TOKEN`, which does not trigger the `pull_request` workflow, and `master` has no required status checks — verify release PRs manually (run `npm run ci` locally) before merging. A merge to `master` always runs the full CI suite, and the `publish` job only runs after it passes. If a workflow run fails, re-run failed jobs only.
 
@@ -113,40 +112,12 @@ All GitHub Actions are pinned to full-length commit SHAs. Workflow linting uses 
 
 ## Installing the plugin
 
-### From Git (no registry auth needed)
+### From public npm
 
-The `latest` branch always points to the most recent stable release and is updated automatically by the release workflow. Install from it to get auto-updates without registry credentials:
-
-```sh
-opencode plugin add "github:nreymundo/agent-plugins#latest::path:opencode/onwatch-quota"
-```
-
-Or add to your opencode config:
-
-```json
-{
-  "plugins": [
-    {
-      "package": "github:nreymundo/agent-plugins#latest::path:opencode/onwatch-quota",
-      "options": { "url": "https://example.org/quota" }
-    }
-  ]
-}
-```
-
-### From GitHub Packages npm registry
-
-Requires a GitHub personal access token with `read:packages` scope. Add the following to your `~/.npmrc`:
-
-```ini
-@nreymundo:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
-```
-
-Then install the plugin:
+Install the latest public release anonymously; no registry credentials or npm configuration are required:
 
 ```sh
-opencode plugin add @nreymundo/opencode-onwatch-quota
+opencode plugin add @nreymundo/opencode-onwatch-quota@latest
 ```
 
 Configure the plugin with the OnWatch quota URL:
@@ -155,7 +126,7 @@ Configure the plugin with the OnWatch quota URL:
 {
   "plugins": [
     {
-      "package": "@nreymundo/opencode-onwatch-quota",
+      "package": "@nreymundo/opencode-onwatch-quota@latest",
       "options": { "url": "https://example.org/quota" }
     }
   ]
@@ -166,4 +137,4 @@ Or set the `ONWATCH_QUOTA_URL` environment variable. Optionally set `ONWATCH_TOK
 
 ## Secrets
 
-Never commit secrets, tokens, or private URLs. The plugin reads its configuration from environment variables (`ONWATCH_QUOTA_URL`, `ONWATCH_TOKEN`) or plugin options at runtime. CI uses `GITHUB_TOKEN` (automatically provided by GitHub Actions) for publishing; no additional secrets are required.
+Never commit secrets, tokens, or private URLs. The plugin reads its configuration from environment variables (`ONWATCH_QUOTA_URL`, `ONWATCH_TOKEN`) or plugin options at runtime. Release automation uses `GITHUB_TOKEN` for Release Please and GitHub release assets, and npm OIDC trusted publishing for public npm. Consumers need no registry credentials, and publishing requires no npm token.
