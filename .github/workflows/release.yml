@@ -2,13 +2,15 @@ name: release
 
 on:
   workflow_call:
+    secrets:
+      RELEASE_APP_PRIVATE_KEY:
+        required: true
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     outputs:
       opencode_release_created: ${{ steps.release.outputs['opencode/onwatch-quota--release_created'] }}
       opencode_tag_name: ${{ steps.release.outputs['opencode/onwatch-quota--tag_name'] }}
@@ -19,12 +21,22 @@ jobs:
       pi_version: ${{ steps.release.outputs['pi/onwatch-quota--version'] }}
       pi_sha: ${{ steps.release.outputs['pi/onwatch-quota--sha'] }}
     steps:
+      - name: Mint GitHub App installation token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Run release-please
         id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          token: ${{ steps.app-token.outputs.token }}
 
   publish-opencode:
     runs-on: ubuntu-latest

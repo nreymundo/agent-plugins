@@ -99,14 +99,14 @@ Releases are fully automated via release-please and GitHub Actions.
 
 1. Merge conventional commits to `master`. CI runs on every push.
 2. After CI succeeds on `master`, the `release` job in `ci.yml` calls the reusable `release.yml` workflow.
-3. The `release-please` job (permissions: `contents: write`, `pull-requests: write`) opens or updates a release PR bumping the version in `opencode/onwatch-quota/package.json` and the root `package-lock.json`, and updating the changelog.
+3. The `release-please` job mints a GitHub App installation token with `actions/create-github-app-token` (scoped to this repository, `contents: write` and `pull-requests: write`). It opens or updates one release PR for all changed plugins so the shared manifest and lockfile are updated together. Each plugin keeps its own version and changelog.
 4. A maintainer reviews and merges the release PR.
-5. The merge triggers CI, which calls `release.yml` again. This time release-please creates the GitHub release and tag (`opencode-onwatch-quota-vX.Y.Z`) and outputs the release SHA.
+5. The merge triggers CI, which calls `release.yml` again. Release Please creates a GitHub release and tag for each updated plugin (`opencode-onwatch-quota-vX.Y.Z` or `pi-onwatch-quota-vX.Y.Z`) and outputs each release SHA.
 6. The `publish` job (permissions: `id-token: write`, `contents: write`) checks out the released commit by SHA, verifies the tag, package version, and manifest all match, packs the tarball, attaches the tarball and its SHA256SUMS to the release, and finally publishes that exact `.tgz` to the public npm registry with provenance using `npm publish --access public --provenance --ignore-scripts`. The npm OIDC trusted publisher must be configured for `nreymundo/agent-plugins` with caller workflow `ci.yml`; the reusable workflow is `.github/workflows/release.yml`, and both the caller and publish job grant `id-token: write`. Registry publication is the final step so a failed asset upload can be retried by re-running the job without republishing the same version.
 
 The manifest at `.release-please-manifest.json` tracks the current version.
 
-Release PRs are created by `GITHUB_TOKEN`, which does not trigger the `pull_request` workflow, and `master` has no required status checks — verify release PRs manually (run `npm run ci` locally) before merging. A merge to `master` always runs the full CI suite, and the `publish` job only runs after it passes. If a workflow run fails, re-run failed jobs only.
+Release PRs are created by the GitHub App installation token, which does trigger the `pull_request` workflow, so the full CI suite runs automatically on every release PR. A maintainer reviews the release PR and merges it once CI is green; `master` has no required status checks, so the merge remains a manual approval. A merge to `master` always runs the full CI suite again, and the `publish` job only runs after it passes. If a workflow run fails, re-run failed jobs only.
 
 All GitHub Actions are pinned to full-length commit SHAs. Workflow linting uses the actionlint CLI (pinned via `go run`) rather than a third-party action.
 
@@ -137,4 +137,4 @@ Or set the `ONWATCH_QUOTA_URL` environment variable. Optionally set `ONWATCH_TOK
 
 ## Secrets
 
-Never commit secrets, tokens, or private URLs. The plugin reads its configuration from environment variables (`ONWATCH_QUOTA_URL`, `ONWATCH_TOKEN`) or plugin options at runtime. Release automation uses `GITHUB_TOKEN` for Release Please and GitHub release assets, and npm OIDC trusted publishing for public npm. Consumers need no registry credentials, and publishing requires no npm token.
+Never commit secrets, tokens, or private URLs. The plugin reads its configuration from environment variables (`ONWATCH_QUOTA_URL`, `ONWATCH_TOKEN`) or plugin options at runtime. Release automation uses a private GitHub App installed only on this repository, granted Contents and Pull requests read/write permissions, with no webhooks configured. Its client ID lives in the `RELEASE_APP_CLIENT_ID` Actions variable and its private key in the `RELEASE_APP_PRIVATE_KEY` Actions secret; `ci.yml` passes that secret to the reusable release workflow, which mints an installation token via `actions/create-github-app-token` for release-please. `GITHUB_TOKEN` is still used by the publish jobs for GitHub release assets, and npm OIDC trusted publishing handles public npm. Consumers need no registry credentials, and publishing requires no npm token.
