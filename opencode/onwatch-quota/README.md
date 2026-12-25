@@ -2,7 +2,7 @@
 
 See how much quota you have left in OpenCode’s sidebar and home screen footer.
 
-This only works with [my custom OnWatch script](https://github.com/nreymundo/home-lab-iac/blob/master/kubernetes/apps/apps/ai/onwatch/t3_quota.py). Once it’s running, point `ONWATCH_QUOTA_URL` at its `/quota` endpoint.
+This only works with my custom OnWatch script, [`t3_quota.py`](https://github.com/nreymundo/home-lab-iac/blob/master/kubernetes/apps/apps/ai/onwatch/t3_quota.py). Replace the example URL below with the script’s `/quota` endpoint.
 
 ```sh
 opencode plugin add @nreymundo/opencode-onwatch-quota@latest
