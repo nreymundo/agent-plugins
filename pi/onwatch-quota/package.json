@@ -1,6 +1,6 @@
 {
   "name": "@nreymundo/pi-onwatch-quota",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Pi coding agent extension that displays OnWatch quota usage in the footer status bar and a /usage details overlay.",
   "type": "module",
   "license": "MIT",
